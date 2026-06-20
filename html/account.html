@@ -1,7 +1,14 @@
 {{ template "head" . }}
 <main>
     <h1> {{ .Title }}</h1>
+
+
+    {{ if eq false .Data.RauthyEnabled }}
     <p>The place to make account changes. In order to make any change, you need to confirm with your current password.</p>
+    {{ else }}
+    <p>The place to make account changes. Since you are logged in via a single sign-on, some account self-service functionality lives <a href="{{ .Data.RauthyAccountURL }}">there</a>. Your account username is {{ .Data.LoggedInUsername }}.</p>
+    {{ end }}
+
     <section>
     {{ if .Data.ErrorMessage }}
     <div style="margin-bottom: 1rem; border-radius: 0.25rem; padding: 0.25rem 0.5rem; width: max-content; background: black; color: wheat;">
@@ -9,6 +16,7 @@
     </div>
     {{ end }}
 
+    {{ if eq false .Data.RauthyEnabled }}
     <h2>Change password</h2>
 
     <form method="POST" action="{{ .Data.ChangePasswordRoute }}">
@@ -27,7 +35,9 @@
         </div>
     </form>
     </section>
+    {{ end }}
 
+    {{ if eq false .Data.RauthyEnabled }}
     <section>
     <h2>Change username</h2>
     <form method="POST" action="{{ .Data.ChangeUsernameRoute }}">
@@ -48,12 +58,13 @@
         </div>
     </form>
     </section>
+    {{ end }}
 
     <section>
     <h2>Delete account</h2>
     <form method="POST" action="{{ .Data.DeleteAccountRoute }}">
         <p>Choosing this action will delete your account. Decide below how you want account deletion to affect the posts
-        you have made.</p>
+        you have made. {{ if eq true .Data.RauthyEnabled }} This <b>only</b> deletes your Cerca account and <i>not</i> your Single Sign-on account. {{ end }}</p>
         <small style="display: block"><i><b>Note 1</b>:</i> mentions of your username made by others in their posts are not currently edited as a result
         of your account deletion.</small>
         <small style="display: block"><i><b>Note 2</b>:</i> database backups that have yet to be replaced by newer backups or copies made of public threads by
@@ -97,8 +108,10 @@
             <input type="checkbox" id="delete-confirm" required name="delete-confirm">
             <label style="margin-bottom: 1rem; display: inline-block" for="delete-confirm">Yes, I want to delete my account and I understand the decision is permanent.</label>
         </div>
+        {{ if eq false .Data.RauthyEnabled }}
         <label for="current-password-3">Confirm with {{ "Password" | translate }}:</label>
         <input type="password" minlength="9" required id="current-password-3" name="current-password">
+        {{ end }}
         <div>
         <input type="submit" value='Delete my account'>
         </div>

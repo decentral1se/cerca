@@ -21,6 +21,7 @@ type AdminData struct {
 	Proposals     []PendingProposal
 	Registrations []database.RegisteredInvite
 	IsAdmin       bool
+	RauthyEnabled bool
 }
 
 type ModerationData struct {
@@ -452,7 +453,7 @@ func (h *RequestHandler) AdminRoute(res http.ResponseWriter, req *http.Request) 
 			proposalString := h.translator.TranslateWithData(str, i18n.TranslationData{Data: prop})
 			pendingProposals[i] = PendingProposal{ID: prop.ProposalID, ProposerID: prop.ActingID, Action: proposalString, Time: t, TimePassed: now.After(t)}
 		}
-		data := AdminData{Admins: admins, Users: normalUsers, Proposals: pendingProposals, Registrations: registrations}
+		data := AdminData{Admins: admins, Users: normalUsers, Proposals: pendingProposals, Registrations: registrations, RauthyEnabled: h.config.Rauthy.Enabled}
 		view := TemplateData{Title: h.translator.Translate("AdminForumAdministration"), Data: &data, HasRSS: h.config.RSS.URL != "", LoggedIn: loggedIn, LoggedInID: userid}
 		h.renderView(res, "admin", view)
 	}

@@ -86,6 +86,8 @@ type AccountData struct {
 	ChangeUsernameRoute string
 	DeleteAccountRoute  string
 	LoggedInUsername    string
+	RauthyEnabled       bool
+	RauthyAccountURL    string
 }
 
 type LoginData struct {
@@ -768,7 +770,7 @@ func (h RequestHandler) AccountRoute(res http.ResponseWriter, req *http.Request)
 	if err != nil {
 		errMessage = "Could not get the username for the logged-in user"
 	}
-	h.renderView(res, "account", TemplateData{Data: AccountData{LoggedInUsername: username, ErrorMessage: errMessage, DeleteAccountRoute: ACCOUNT_DELETE_ROUTE, ChangeUsernameRoute: ACCOUNT_CHANGE_USERNAME_ROUTE, ChangePasswordRoute: ACCOUNT_CHANGE_PASSWORD_ROUTE}, HasRSS: h.config.RSS.URL != "", LoggedIn: loggedIn, Title: "Account"})
+	h.renderView(res, "account", TemplateData{Data: AccountData{LoggedInUsername: username, ErrorMessage: errMessage, DeleteAccountRoute: ACCOUNT_DELETE_ROUTE, ChangeUsernameRoute: ACCOUNT_CHANGE_USERNAME_ROUTE, ChangePasswordRoute: ACCOUNT_CHANGE_PASSWORD_ROUTE, RauthyEnabled: h.config.Rauthy.Enabled, RauthyAccountURL: h.config.Rauthy.AccountURL}, HasRSS: h.config.RSS.URL != "", LoggedIn: loggedIn, Title: "Account"})
 }
 
 func (h RequestHandler) RobotsRoute(res http.ResponseWriter, req *http.Request) {
@@ -1049,26 +1051,18 @@ func NewServer(authKey string, dir string, config types.Config) (*CercaForum, er
 	// TODO (2022-01-10): introduce middleware to make sure there is never an issue with trailing slashes
 
 	// moderation and admin related routes, for contents see file server/moderation.go
-	s.ServeMux.HandleFunc("/reset/", handler.ResetPasswordRoute)
 	s.ServeMux.HandleFunc("/admin", handler.AdminRoute)
 	s.ServeMux.HandleFunc("/demote-admin", handler.AdminDemoteAdmin)
-	s.ServeMux.HandleFunc("/add-user", handler.AdminManualAddUserRoute)
-	s.ServeMux.HandleFunc(INVITES_ROUTE, handler.AdminInvitesRoute)
-	s.ServeMux.HandleFunc(INVITES_CREATE_ROUTE, handler.AdminInvitesCreateBatch)
-	s.ServeMux.HandleFunc(INVITES_DELETE_ROUTE, handler.AdminInvitesDeleteBatch)
 	s.ServeMux.HandleFunc("/moderations", handler.ModerationLogRoute)
 	s.ServeMux.HandleFunc("/proposal-veto", handler.VetoProposal)
 	s.ServeMux.HandleFunc("/proposal-confirm", handler.ConfirmProposal)
+
 	// self-service account changes a user can tend to on their own behalf
-	s.ServeMux.HandleFunc(ACCOUNT_CHANGE_PASSWORD_ROUTE, handler.AccountChangePassword)
-	s.ServeMux.HandleFunc(ACCOUNT_CHANGE_USERNAME_ROUTE, handler.AccountChangeUsername)
 	s.ServeMux.HandleFunc(ACCOUNT_DELETE_ROUTE, handler.AccountSelfServiceDelete)
+
 	// regular ol forum routes
 	s.ServeMux.HandleFunc("/about", handler.AboutRoute)
 	s.ServeMux.HandleFunc("/account", handler.AccountRoute)
-	s.ServeMux.HandleFunc("/logout", handler.LogoutRoute)
-	s.ServeMux.HandleFunc("/login", handler.LoginRoute)
-	s.ServeMux.HandleFunc("/register", handler.RegisterRoute)
 	s.ServeMux.HandleFunc("/post/delete/", handler.DeletePostRoute)
 	s.ServeMux.HandleFunc("/post/edit/", handler.EditPostRoute)
 	s.ServeMux.HandleFunc("/thread/new/", handler.NewThreadRoute)
@@ -1077,6 +1071,25 @@ func NewServer(authKey string, dir string, config types.Config) (*CercaForum, er
 	s.ServeMux.HandleFunc("/", handler.IndexRoute)
 	s.ServeMux.HandleFunc("/rss/", handler.RSSRoute)
 	s.ServeMux.HandleFunc("/rss.xml", handler.RSSRoute)
+
+	if config.Rauthy.Enabled {
+		s.ServeMux.HandleFunc("/login", handler.RauthyLoginRoute)
+		s.ServeMux.HandleFunc("/logout", handler.RauthyLogoutRoute)
+	} else {
+		s.ServeMux.HandleFunc("/reset/", handler.ResetPasswordRoute)
+		s.ServeMux.HandleFunc("/add-user", handler.AdminManualAddUserRoute)
+
+		s.ServeMux.HandleFunc(INVITES_ROUTE, handler.AdminInvitesRoute)
+		s.ServeMux.HandleFunc(INVITES_CREATE_ROUTE, handler.AdminInvitesCreateBatch)
+		s.ServeMux.HandleFunc(INVITES_DELETE_ROUTE, handler.AdminInvitesDeleteBatch)
+
+		s.ServeMux.HandleFunc(ACCOUNT_CHANGE_PASSWORD_ROUTE, handler.AccountChangePassword)
+		s.ServeMux.HandleFunc(ACCOUNT_CHANGE_USERNAME_ROUTE, handler.AccountChangeUsername)
+
+		s.ServeMux.HandleFunc("/login", handler.LoginRoute)
+		s.ServeMux.HandleFunc("/logout", handler.LogoutRoute)
+		s.ServeMux.HandleFunc("/register", handler.RegisterRoute)
+	}
 
 	fileserver := http.FileServer(http.Dir(assetsPath))
 	s.ServeMux.Handle("/assets/", http.StripPrefix("/assets/", fileserver))

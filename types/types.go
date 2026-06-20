@@ -20,6 +20,13 @@ type Config struct {
 		Description string `json:"feed_description"`
 		URL         string `json:"forum_url"`
 	} `json:"rss"`
+
+	Rauthy struct {
+		Enabled    bool   `json:"enabled"`
+		AutoCreate bool   `json:"auto_create"`
+		LogoutURL  string `json:"logout_url"`
+		AccountURL string `json:"account_url"`
+	} `json:"rauthy"`
 }
 
 // Ensure that, at the very least, default paths exist for each expected document path.

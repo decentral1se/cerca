@@ -12,7 +12,7 @@ func renderMsgAccountView(h *RequestHandler, res http.ResponseWriter, req *http.
 	errMessage := fmt.Sprintf("%s: %s", caller, errInput)
 	loggedIn, userid := h.IsLoggedIn(req)
 	username, _ := h.db.GetUsername(userid)
-	h.renderView(res, "account", TemplateData{Data: AccountData{ErrorMessage: errMessage, LoggedInUsername: username, DeleteAccountRoute: ACCOUNT_DELETE_ROUTE, ChangeUsernameRoute: ACCOUNT_CHANGE_USERNAME_ROUTE, ChangePasswordRoute: ACCOUNT_CHANGE_PASSWORD_ROUTE}, HasRSS: h.config.RSS.URL != "", LoggedIn: loggedIn, Title: "Account"})
+	h.renderView(res, "account", TemplateData{Data: AccountData{ErrorMessage: errMessage, LoggedInUsername: username, DeleteAccountRoute: ACCOUNT_DELETE_ROUTE, ChangeUsernameRoute: ACCOUNT_CHANGE_USERNAME_ROUTE, ChangePasswordRoute: ACCOUNT_CHANGE_PASSWORD_ROUTE, RauthyEnabled: h.config.Rauthy.Enabled, RauthyAccountURL: h.config.Rauthy.AccountURL}, HasRSS: h.config.RSS.URL != "", LoggedIn: loggedIn, Title: "Account"})
 }
 
 func (h *RequestHandler) AccountChangePassword(res http.ResponseWriter, req *http.Request) {
@@ -120,12 +120,15 @@ func (h *RequestHandler) AccountSelfServiceDelete(res http.ResponseWriter, req *
 			renderErr("You are, somehow, not logged in. Please refresh your browser, try to logout, and then log back in again.")
 			return
 		}
-		// verify existing credentials
-		currentPassword := req.PostFormValue("current-password")
-		err := h.checkPasswordIsCorrect(userid, currentPassword)
-		if err != nil {
-			renderErr("Current password did not match up with the hash stored in database")
-			return
+
+		if !h.config.Rauthy.Enabled {
+			// verify existing credentials
+			currentPassword := req.PostFormValue("current-password")
+			err := h.checkPasswordIsCorrect(userid, currentPassword)
+			if err != nil {
+				renderErr("Current password did not match up with the hash stored in database")
+				return
+			}
 		}
 
 		/* since deletion is such a permanent action, we take some precautions with the following code and choose a verbose
@@ -192,7 +195,7 @@ func (h *RequestHandler) AccountSelfServiceDelete(res http.ResponseWriter, req *
 
 		// all our checks have passed and it looks like we're in for some deleting!
 		fmt.Println("deleting user with userid", userid)
-		err = h.db.RemoveUser(userid, deleteOpts)
+		err := h.db.RemoveUser(userid, deleteOpts)
 		if err != nil {
 			renderErr(fmt.Sprintf(delErrMsg, 3))
 			return

@@ -7,12 +7,14 @@
         <form method="POST" id="demote-self" action="/demote-admin">
             <input type="hidden" name="userid" value="{{ .LoggedInID }}">
         </form>
+        {{ if eq false .Data.RauthyEnabled }}
         <p>
         Do you want to view or create invites? <button form="visit-invites" type="submit">View invites</button>.
         </p>
         <p>
         {{ "AdminAddNewUserQuestion" | translate }} <button form="add-user" type="submit"> {{ "AdminAddNewUser" | translate }}</button>.
         </p>
+        {{ end }}
         <p>
         {{ "AdminStepDownExplanation" | translate }} <button form="demote-self" type="submit">{{ "AdminStepDown" | translate }}</button>.
         </p>
@@ -72,6 +74,7 @@
         {{ end }}
     </table>
     {{ end }}
+    {{ if eq false .Data.RauthyEnabled }}
     <section>
         <h2>Registered invites</h2>
         <p>Tallied invites based on the invite batch. Useful to see how invites are being claimed for different
@@ -95,6 +98,7 @@
         </table>
         {{ end }}
     </section>
+    {{ end }}
     <section>
         <h2> {{ "AdminUsers" | translate }} </h2>
         {{ if len .Data.Users | eq 0 }} 
